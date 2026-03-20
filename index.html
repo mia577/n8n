@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>手机炫酷功能演示</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #6c63ff, #3ecfcf);
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.5);
+    }
+
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p  { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      background: #1a1a2e;
+      border-bottom: 2px solid #2a2a4a;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex: 0 0 auto;
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+      color: #888;
+    }
+    .tab.active { color: #6c63ff; border-bottom-color: #6c63ff; }
+
+    .panel { display: none; padding: 20px; }
+    .panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 12px; color: #a0a0ff; }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s;
+      margin: 4px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: linear-gradient(135deg, #6c63ff, #3ecfcf); color: #fff; }
+    .btn-danger  { background: linear-gradient(135deg, #ff6b6b, #ff8e53); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #56cf82, #3ecfcf); color: #fff; }
+
+    /* Sensor display */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    .sensor-box {
+      background: #12122a;
+      border-radius: 10px;
+      padding: 12px 6px;
+    }
+    .sensor-box .label { font-size: 0.7rem; color: #888; margin-bottom: 4px; }
+    .sensor-box .value { font-size: 1.1rem; font-weight: 700; color: #6c63ff; }
+
+    /* Compass */
+    #compass-ring {
+      width: 140px; height: 140px;
+      border: 3px solid #6c63ff;
+      border-radius: 50%;
+      margin: 12px auto;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #compass-needle {
+      width: 4px; height: 60px;
+      background: linear-gradient(#ff4e50, #aaa);
+      border-radius: 2px;
+      position: absolute;
+      top: 50%; left: 50%;
+      transform-origin: bottom center;
+      transform: translateX(-50%) translateY(-100%) rotate(0deg);
+      transition: transform 0.3s ease;
+    }
+    #compass-deg { font-size: 0.9rem; color: #ccc; }
+
+    /* Map */
+    #map-box {
+      background: #12122a;
+      border-radius: 12px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: #888;
+      padding: 16px;
+      text-align: center;
+      gap: 6px;
+    }
+    #map-box .coord { font-size: 1rem; color: #3ecfcf; font-weight: 600; }
+
+    /* QR video */
+    #qr-video { width: 100%; border-radius: 12px; background: #000; display: none; }
+    #qr-result {
+      background: #12122a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      min-height: 40px;
+      word-break: break-all;
+    }
+
+    /* Shake */
+    #shake-indicator {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: #1a1a2e;
+      border: 3px solid #2a2a4a;
+      margin: 12px auto;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      transition: all 0.2s;
+    }
+    #shake-indicator.shaking {
+      background: #6c63ff22;
+      border-color: #6c63ff;
+      transform: scale(1.2);
+    }
+
+    /* Vibration pattern */
+    .pattern-btn {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+    }
+
+    /* Torch */
+    #torch-status {
+      text-align: center; padding: 10px;
+      font-weight: 700; font-size: 1.2rem;
+    }
+
+    /* Battery */
+    .battery-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .battery-bar-outer {
+      flex: 1; height: 24px;
+      border: 2px solid #4a4a6a;
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+    .battery-bar-inner {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #56cf82, #3ecfcf);
+      transition: width 0.5s;
+    }
+    .battery-level { font-size: 0.9rem; color: #ccc; min-width: 50px; text-align: right; }
+
+    /* Clipboard */
+    #clipboard-in { width: 100%; background: #12122a; border: 1px solid #3a3a5a; border-radius: 8px; padding: 10px; color: #e0e0ff; font-size: 0.9rem; resize: none; }
+    #clipboard-out { min-height: 36px; background: #12122a; border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 0.85rem; word-break: break-all; }
+
+    /* Wake lock */
+    .pill {
+      display: inline-block; padding: 4px 12px;
+      border-radius: 50px; font-size: 0.8rem; font-weight: 600;
+    }
+    .pill-on  { background: #56cf8233; color: #56cf82; }
+    .pill-off { background: #ff6b6b33; color: #ff6b6b; }
+
+    /* Tag line */
+    .tag { font-size: 0.75rem; color: #666; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📱 手机炫酷功能大全</h1>
+  <p>探索你手机浏览器里藏着哪些黑科技</p>
+</header>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-panel="sensors">⚡ 传感器</div>
+  <div class="tab" data-panel="location">📍 定位</div>
+  <div class="tab" data-panel="camera">📷 相机</div>
+  <div class="tab" data-panel="haptics">🎮 震动</div>
+  <div class="tab" data-panel="device">🔋 设备</div>
+  <div class="tab" data-panel="clipboard">📋 剪贴板</div>
+</div>
+
+<!-- ===== SENSORS ===== -->
+<div class="panel active" id="panel-sensors">
+
+  <div class="card">
+    <h2>🔄 陀螺仪 / 加速度计</h2>
+    <div class="sensor-grid">
+      <div class="sensor-box"><div class="label">加速 X</div><div class="value" id="acc-x">—</div></div>
+      <div class="sensor-box"><div class="label">加速 Y</div><div class="value" id="acc-y">—</div></div>
+      <div class="sensor-box"><div class="label">加速 Z</div><div class="value" id="acc-z">—</div></div>
+      <div class="sensor-box"><div class="label">陀螺 α</div><div class="value" id="gy-a">—</div></div>
+      <div class="sensor-box"><div class="label">陀螺 β</div><div class="value" id="gy-b">—</div></div>
+      <div class="sensor-box"><div class="label">陀螺 γ</div><div class="value" id="gy-g">—</div></div>
+    </div>
+    <div style="margin-top:12px;text-align:center;">
+      <button class="btn btn-primary" id="start-sensors">开始监听</button>
+      <button class="btn btn-danger"  id="stop-sensors" style="display:none">停止</button>
+    </div>
+    <p class="tag">* iOS 需点击"开始"后授权</p>
+  </div>
+
+  <div class="card">
+    <h2>🧭 指南针</h2>
+    <div id="compass-ring">
+      <div id="compass-needle"></div>
+    </div>
+    <div id="compass-deg" style="text-align:center">方位: —°</div>
+    <div style="margin-top:10px;text-align:center;">
+      <button class="btn btn-primary" id="start-compass">启动指南针</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📳 摇一摇</h2>
+    <div id="shake-indicator">🫨</div>
+    <p style="text-align:center;font-size:0.85rem;color:#888" id="shake-count">摇了 0 次</p>
+    <p class="tag" style="text-align:center">用力摇手机试试！</p>
+  </div>
+
+</div>
+
+<!-- ===== LOCATION ===== -->
+<div class="panel" id="panel-location">
+
+  <div class="card">
+    <h2>📍 当前位置</h2>
+    <div id="map-box">
+      <span>点击按钮获取位置</span>
+    </div>
+    <div style="margin-top:12px;text-align:center;">
+      <button class="btn btn-primary" id="get-location">获取位置</button>
+      <button class="btn btn-success" id="watch-location" style="display:none">实时追踪</button>
+      <button class="btn btn-danger"  id="stop-location" style="display:none">停止追踪</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📐 距离计算</h2>
+    <p style="font-size:0.85rem;color:#888;margin-bottom:10px">先获取位置，再点"打标记"，然后走一段路再算距离。</p>
+    <button class="btn btn-primary" id="mark-pos">📌 打标记</button>
+    <button class="btn btn-success" id="calc-dist">📏 计算距离</button>
+    <p id="dist-result" style="margin-top:10px;font-size:0.9rem;color:#3ecfcf"></p>
+  </div>
+
+</div>
+
+<!-- ===== CAMERA ===== -->
+<div class="panel" id="panel-camera">
+
+  <div class="card">
+    <h2>📷 拍照 / 读取图片</h2>
+    <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none">
+    <canvas id="photo-canvas" style="display:none"></canvas>
+    <img id="photo-preview" style="display:none;width:100%;border-radius:10px;margin-top:8px" />
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn btn-primary" id="take-photo">📸 拍照 / 选图</button>
+    </div>
+    <div id="photo-info" style="margin-top:8px;font-size:0.82rem;color:#888"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔦 手电筒</h2>
+    <div id="torch-status">💡 手电筒：未开启</div>
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn btn-primary" id="torch-toggle">开启手电筒</button>
+    </div>
+    <p class="tag" style="text-align:center">* 仅 Android / Safari 部分支持</p>
+  </div>
+
+</div>
+
+<!-- ===== HAPTICS ===== -->
+<div class="panel" id="panel-haptics">
+
+  <div class="card">
+    <h2>🎮 震动反馈</h2>
+    <p style="font-size:0.85rem;color:#888;margin-bottom:10px">点击感受不同震动模式</p>
+    <div class="pattern-btn">
+      <button class="btn btn-primary" onclick="vibrate([50])">轻击</button>
+      <button class="btn btn-primary" onclick="vibrate([200])">短震</button>
+      <button class="btn btn-primary" onclick="vibrate([500])">长震</button>
+      <button class="btn btn-primary" onclick="vibrate([100,50,100,50,200])">双击节拍</button>
+      <button class="btn btn-primary" onclick="vibrate([50,30,50,30,50,30,300])">SOS</button>
+      <button class="btn btn-primary" onclick="vibrate([100,100,100,100,100,100,300,100,300,100,300,100,100,100,100,100,100])">·−· (R)</button>
+    </div>
+    <p class="tag">* Android 支持，iOS 仅轻微支持</p>
+  </div>
+
+  <div class="card">
+    <h2>🥁 自定义节拍</h2>
+    <p style="font-size:0.85rem;color:#888;margin-bottom:10px">用数字逗号分隔，代表震/停的毫秒数</p>
+    <input id="custom-pattern" type="text" placeholder="100,50,200,50,100"
+      style="width:100%;background:#12122a;border:1px solid #3a3a5a;border-radius:8px;padding:10px;color:#e0e0ff;font-size:0.9rem">
+    <button class="btn btn-primary" style="margin-top:8px;" onclick="customVibrate()">▶ 播放</button>
+  </div>
+
+</div>
+
+<!-- ===== DEVICE ===== -->
+<div class="panel" id="panel-device">
+
+  <div class="card">
+    <h2>🔋 电量监测</h2>
+    <div class="battery-wrap">
+      <div class="battery-bar-outer">
+        <div class="battery-bar-inner" id="battery-bar" style="width:0%"></div>
+      </div>
+      <div class="battery-level" id="battery-text">—</div>
+    </div>
+    <p id="battery-charging" style="margin-top:6px;font-size:0.85rem;color:#888"></p>
+    <button class="btn btn-primary" style="margin-top:8px;" id="get-battery">获取电量</button>
+  </div>
+
+  <div class="card">
+    <h2>🌐 网络状态</h2>
+    <p id="network-type" style="font-size:1rem;font-weight:600;color:#3ecfcf">—</p>
+    <p id="network-speed" style="font-size:0.85rem;color:#888;margin-top:4px"></p>
+    <button class="btn btn-primary" style="margin-top:8px;" onclick="checkNetwork()">检测网络</button>
+  </div>
+
+  <div class="card">
+    <h2>💡 屏幕常亮 (Wake Lock)</h2>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span id="wake-status" class="pill pill-off">已关闭</span>
+      <button class="btn btn-success" id="wake-on">开启常亮</button>
+      <button class="btn btn-danger"  id="wake-off">关闭</button>
+    </div>
+    <p class="tag">防止屏幕在浏览时熄灭</p>
+  </div>
+
+  <div class="card">
+    <h2>📊 设备信息</h2>
+    <div id="device-info" style="font-size:0.82rem;line-height:1.8;color:#aaa"></div>
+    <button class="btn btn-primary" style="margin-top:8px;" onclick="showDeviceInfo()">读取信息</button>
+  </div>
+
+</div>
+
+<!-- ===== CLIPBOARD ===== -->
+<div class="panel" id="panel-clipboard">
+
+  <div class="card">
+    <h2>📋 剪贴板读写</h2>
+    <textarea id="clipboard-in" rows="3" placeholder="输入要复制的内容..."></textarea>
+    <button class="btn btn-primary" style="margin-top:8px;" id="copy-btn">复制到剪贴板</button>
+    <div style="margin-top:14px;font-size:0.85rem;color:#888">从剪贴板读取：</div>
+    <div id="clipboard-out">（尚未读取）</div>
+    <button class="btn btn-success" style="margin-top:6px;" id="paste-btn">读取剪贴板</button>
+  </div>
+
+  <div class="card">
+    <h2>🔗 Web Share 分享</h2>
+    <p style="font-size:0.85rem;color:#888;margin-bottom:10px">调用系统原生分享菜单</p>
+    <input id="share-title" type="text" placeholder="标题" value="手机炫酷功能演示"
+      style="width:100%;background:#12122a;border:1px solid #3a3a5a;border-radius:8px;padding:10px;color:#e0e0ff;font-size:0.9rem;margin-bottom:8px">
+    <input id="share-url" type="url" placeholder="链接" value="https://example.com"
+      style="width:100%;background:#12122a;border:1px solid #3a3a5a;border-radius:8px;padding:10px;color:#e0e0ff;font-size:0.9rem;margin-bottom:8px">
+    <button class="btn btn-primary" id="share-btn">🔗 分享</button>
+    <p class="tag">* 仅 HTTPS 环境支持</p>
+  </div>
+
+</div>
+
+<script>
+// ===== TAB SWITCHING =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+// ===== SENSORS =====
+let sensorActive = false;
+let lastAcc = { x:0, y:0, z:0 };
+let shakeCount = 0;
+const SHAKE_THRESHOLD = 15;
+
+function handleMotion(e) {
+  const a = e.accelerationIncludingGravity || {};
+  document.getElementById('acc-x').textContent = (a.x||0).toFixed(1);
+  document.getElementById('acc-y').textContent = (a.y||0).toFixed(1);
+  document.getElementById('acc-z').textContent = (a.z||0).toFixed(1);
+
+  // Shake detection
+  const dx = Math.abs((a.x||0) - lastAcc.x);
+  const dy = Math.abs((a.y||0) - lastAcc.y);
+  const dz = Math.abs((a.z||0) - lastAcc.z);
+  if (dx + dy + dz > SHAKE_THRESHOLD) {
+    shakeCount++;
+    document.getElementById('shake-count').textContent = `摇了 ${shakeCount} 次`;
+    const ind = document.getElementById('shake-indicator');
+    ind.classList.add('shaking');
+    setTimeout(() => ind.classList.remove('shaking'), 400);
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  lastAcc = { x: a.x||0, y: a.y||0, z: a.z||0 };
+}
+
+function handleRotation(e) {
+  document.getElementById('gy-a').textContent = (e.alpha||0).toFixed(1);
+  document.getElementById('gy-b').textContent = (e.beta||0).toFixed(1);
+  document.getElementById('gy-g').textContent = (e.gamma||0).toFixed(1);
+}
+
+async function startSensors() {
+  if (typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function') {
+    try {
+      const perm = await DeviceMotionEvent.requestPermission();
+      if (perm !== 'granted') { alert('权限被拒绝'); return; }
+    } catch(e) { alert('请求权限失败: ' + e); return; }
+  }
+  window.addEventListener('devicemotion', handleMotion);
+  window.addEventListener('deviceorientation', handleRotation);
+  sensorActive = true;
+  document.getElementById('start-sensors').style.display = 'none';
+  document.getElementById('stop-sensors').style.display = '';
+}
+
+function stopSensors() {
+  window.removeEventListener('devicemotion', handleMotion);
+  window.removeEventListener('deviceorientation', handleRotation);
+  sensorActive = false;
+  document.getElementById('start-sensors').style.display = '';
+  document.getElementById('stop-sensors').style.display = 'none';
+}
+
+document.getElementById('start-sensors').addEventListener('click', startSensors);
+document.getElementById('stop-sensors').addEventListener('click', stopSensors);
+
+// ===== COMPASS =====
+document.getElementById('start-compass').addEventListener('click', async () => {
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      await DeviceOrientationEvent.requestPermission();
+    } catch(e) {}
+  }
+  window.addEventListener('deviceorientationabsolute', updateCompass, true);
+  window.addEventListener('deviceorientation', updateCompass, true);
+});
+
+function updateCompass(e) {
+  let heading = e.webkitCompassHeading || (e.alpha ? 360 - e.alpha : null);
+  if (heading === null) return;
+  heading = Math.round(heading);
+  document.getElementById('compass-deg').textContent = `方位: ${heading}°`;
+  document.getElementById('compass-needle').style.transform =
+    `translateX(-50%) translateY(-100%) rotate(${heading}deg)`;
+}
+
+// ===== LOCATION =====
+let watchId = null;
+let markedPos = null;
+let currentPos = null;
+
+function showPos(pos) {
+  currentPos = pos.coords;
+  document.getElementById('map-box').innerHTML =
+    `<div class="coord">📍 ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}</div>
+     <div>精度: ±${pos.coords.accuracy.toFixed(0)}m</div>
+     <div>海拔: ${pos.coords.altitude ? pos.coords.altitude.toFixed(0)+'m' : '无数据'}</div>
+     <div>速度: ${pos.coords.speed ? (pos.coords.speed*3.6).toFixed(1)+'km/h' : '静止'}</div>`;
+}
+
+document.getElementById('get-location').addEventListener('click', () => {
+  navigator.geolocation.getCurrentPosition(pos => {
+    showPos(pos);
+    document.getElementById('watch-location').style.display = '';
+  }, err => {
+    document.getElementById('map-box').innerHTML = `<span style="color:#ff6b6b">错误: ${err.message}</span>`;
+  }, { enableHighAccuracy: true });
+});
+
+document.getElementById('watch-location').addEventListener('click', () => {
+  watchId = navigator.geolocation.watchPosition(showPos, null, { enableHighAccuracy: true });
+  document.getElementById('watch-location').style.display = 'none';
+  document.getElementById('stop-location').style.display = '';
+});
+
+document.getElementById('stop-location').addEventListener('click', () => {
+  if (watchId) navigator.geolocation.clearWatch(watchId);
+  document.getElementById('watch-location').style.display = '';
+  document.getElementById('stop-location').style.display = 'none';
+});
+
+document.getElementById('mark-pos').addEventListener('click', () => {
+  if (!currentPos) { alert('请先获取位置'); return; }
+  markedPos = { lat: currentPos.latitude, lon: currentPos.longitude };
+  document.getElementById('dist-result').textContent = `已标记: ${markedPos.lat.toFixed(6)}, ${markedPos.lon.toFixed(6)}`;
+});
+
+document.getElementById('calc-dist').addEventListener('click', () => {
+  if (!markedPos || !currentPos) { alert('请先打标记并获取当前位置'); return; }
+  const d = haversine(markedPos.lat, markedPos.lon, currentPos.latitude, currentPos.longitude);
+  document.getElementById('dist-result').textContent =
+    d < 1000 ? `距离: ${d.toFixed(1)} 米` : `距离: ${(d/1000).toFixed(3)} 千米`;
+});
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLon = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 +
+    Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ===== CAMERA =====
+document.getElementById('take-photo').addEventListener('click', () => {
+  document.getElementById('photo-input').click();
+});
+
+document.getElementById('photo-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = document.getElementById('photo-preview');
+  img.src = url; img.style.display = 'block';
+  document.getElementById('photo-info').textContent =
+    `文件: ${file.name} | 大小: ${(file.size/1024).toFixed(1)} KB | 类型: ${file.type}`;
+});
+
+// ===== TORCH =====
+let torchOn = false;
+let torchStream = null;
+
+document.getElementById('torch-toggle').addEventListener('click', async () => {
+  try {
+    if (!torchStream) {
+      torchStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+    }
+    const track = torchStream.getVideoTracks()[0];
+    torchOn = !torchOn;
+    await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+    document.getElementById('torch-status').textContent = torchOn ? '💡 手电筒：开启中' : '💡 手电筒：已关闭';
+    document.getElementById('torch-toggle').textContent = torchOn ? '关闭手电筒' : '开启手电筒';
+  } catch(e) {
+    document.getElementById('torch-status').textContent = '⚠ 设备不支持: ' + e.message;
+  }
+});
+
+// ===== VIBRATION =====
+function vibrate(pattern) {
+  if (navigator.vibrate) {
+    navigator.vibrate(pattern);
+  } else {
+    alert('当前设备/浏览器不支持震动');
+  }
+}
+
+function customVibrate() {
+  const val = document.getElementById('custom-pattern').value.trim();
+  const pattern = val.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
+  if (pattern.length === 0) { alert('请输入有效的数字序列'); return; }
+  vibrate(pattern);
+}
+
+// ===== BATTERY =====
+document.getElementById('get-battery').addEventListener('click', async () => {
+  if (!navigator.getBattery) { alert('浏览器不支持 Battery API'); return; }
+  const bat = await navigator.getBattery();
+  function update() {
+    const pct = Math.round(bat.level * 100);
+    document.getElementById('battery-bar').style.width = pct + '%';
+    document.getElementById('battery-text').textContent = pct + '%';
+    document.getElementById('battery-charging').textContent =
+      bat.charging ? '⚡ 充电中' : `🔋 剩余约 ${Math.round(bat.dischargingTime/60)} 分钟`;
+  }
+  update();
+  bat.addEventListener('levelchange', update);
+  bat.addEventListener('chargingchange', update);
+});
+
+// ===== NETWORK =====
+function checkNetwork() {
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (!conn) { document.getElementById('network-type').textContent = '不支持网络 API'; return; }
+  document.getElementById('network-type').textContent = `📶 ${conn.effectiveType || conn.type || '未知'}`;
+  document.getElementById('network-speed').textContent =
+    `下行: ${conn.downlink||'—'} Mbps  |  RTT: ${conn.rtt||'—'} ms  |  省流: ${conn.saveData?'已开启':'关闭'}`;
+}
+
+// ===== WAKE LOCK =====
+let wakeLock = null;
+document.getElementById('wake-on').addEventListener('click', async () => {
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    document.getElementById('wake-status').className = 'pill pill-on';
+    document.getElementById('wake-status').textContent = '已开启';
+  } catch(e) { alert('不支持或权限被拒: ' + e.message); }
+});
+document.getElementById('wake-off').addEventListener('click', async () => {
+  if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  document.getElementById('wake-status').className = 'pill pill-off';
+  document.getElementById('wake-status').textContent = '已关闭';
+});
+
+// ===== DEVICE INFO =====
+function showDeviceInfo() {
+  const nav = navigator;
+  document.getElementById('device-info').innerHTML = [
+    `平台: ${nav.platform}`,
+    `语言: ${nav.language}`,
+    `在线: ${nav.onLine ? '是' : '否'}`,
+    `CPU 核数: ${nav.hardwareConcurrency || '—'}`,
+    `内存: ${nav.deviceMemory ? nav.deviceMemory+'GB' : '—'}`,
+    `触摸点数: ${nav.maxTouchPoints}`,
+    `UA: ${nav.userAgent.slice(0,80)}...`,
+    `屏幕: ${screen.width}×${screen.height} @${window.devicePixelRatio}x`,
+    `方向: ${screen.orientation?.type || '—'}`,
+  ].map(s => `<div>• ${s}</div>`).join('');
+}
+
+// ===== CLIPBOARD =====
+document.getElementById('copy-btn').addEventListener('click', async () => {
+  const text = document.getElementById('clipboard-in').value;
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('✅ 已复制！');
+  } catch(e) {
+    alert('复制失败: ' + e.message);
+  }
+});
+
+document.getElementById('paste-btn').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    document.getElementById('clipboard-out').textContent = text || '（空）';
+  } catch(e) {
+    document.getElementById('clipboard-out').textContent = '读取失败: ' + e.message;
+  }
+});
+
+// ===== WEB SHARE =====
+document.getElementById('share-btn').addEventListener('click', async () => {
+  const title = document.getElementById('share-title').value;
+  const url   = document.getElementById('share-url').value;
+  if (!navigator.share) { alert('浏览器不支持 Web Share API'); return; }
+  try {
+    await navigator.share({ title, url });
+  } catch(e) {
+    if (e.name !== 'AbortError') alert('分享失败: ' + e.message);
+  }
+});
+</script>
+</body>
+</html>
